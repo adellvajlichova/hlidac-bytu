@@ -1,0 +1,23 @@
+min_area = 38
+# nájem bez poplatků
+max_rent = 18000
+# do této částky jde byt s nejasnými poplatky na ruční kontrolu
+max_unclear_price = 20000
+relist_days = 14
+# nové inzeráty starší než tolik dní se neposílají
+max_age_days = 7
+
+priority_districts = [
+    "Letná", "Bubeneč", "Holešovice", "Podolí", "Nusle", "Vyšehrad",
+    "Vinohrady", "Žižkov", "Vršovice", "Michle", "Krč", "Strašnice",
+]
+
+request_delay_seconds = 5
+# nejvyšší počet stránek na jeden výpis
+max_pages = { bezrealitky = 10, reality = 6, realitymix = 8, livendo = 10, bazos = 1 }
+
+# portály, ze kterých čekáme upozornění hlídacího psa
+watchdog_portals = ["sreality", "idnes"]
+silent_days = 3
+
+manual_links = ["https://www.ceskereality.cz/"]
