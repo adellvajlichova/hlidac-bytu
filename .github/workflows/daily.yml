@@ -1,0 +1,61 @@
+name: Hlidac prazskych bytu
+
+on:
+  schedule:
+    - cron: "52 18 * * *"
+      timezone: "Europe/Prague"
+    # RSS Bazoše drží jen asi hodinu inzerátů
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Jen zkouška (neodesílat)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hlidac
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m unittest -q
+
+      - name: Obnovit databázi
+        run: |
+          mkdir -p data
+          code=0
+          git ls-remote --exit-code --heads origin data > /dev/null || code=$?
+          if [ "$code" -eq 0 ]; then
+            git fetch --depth=1 origin data
+            git show FETCH_HEAD:hlidac.db > data/hlidac.db
+          elif [ "$code" -ne 2 ]; then
+            exit "$code"
+          fi
+
+      - name: Spustit hlídače
+        env:
+          SEZNAM_USER: ${{ secrets.SEZNAM_USER }}
+          SEZNAM_APP_PASSWORD: ${{ secrets.SEZNAM_APP_PASSWORD }}
+          RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
+        run: python -m hlidac ${{ github.event.schedule == '23 * * * *' && '--only-bazos' || inputs.dry_run && '--dry-run' || '' }}
+
+      - name: Uložit databázi
+        if: ${{ !inputs.dry_run }}
+        run: |
+          blob=$(git hash-object -w data/hlidac.db)
+          tree=$(printf '100644 blob %s\thlidac.db\n' "$blob" | git mktree)
+          commit=$(git -c 'user.name=github-actions[bot]' \
+            -c 'user.email=41898282+github-actions[bot]@users.noreply.github.com' \
+            commit-tree "$tree" -m state)
+          git push --force origin "$commit:refs/heads/data"
